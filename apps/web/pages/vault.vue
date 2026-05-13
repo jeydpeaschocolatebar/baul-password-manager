@@ -14,6 +14,16 @@ onMounted(async () => {
   await vaultStore.fetchEntries();
 });
 
+// Search
+const search = ref("");
+const filteredEntries = computed(() =>
+  search.value.trim()
+    ? vaultStore.entries.filter((e) =>
+        e.name.toLowerCase().includes(search.value.toLowerCase())
+      )
+    : vaultStore.entries
+);
+
 // Add / edit modal state
 const showModal = ref(false);
 const editing = ref<VaultEntryDecrypted | null>(null);
@@ -90,9 +100,9 @@ function logout() {
     </header>
 
     <main class="max-w-2xl mx-auto px-4 py-8">
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex justify-between items-center mb-4">
         <h2 class="text-xl font-semibold text-amber-900">
-          {{ vaultStore.entries.length }} entries
+          {{ filteredEntries.length }} / {{ vaultStore.entries.length }} entries
         </h2>
         <button
           @click="openAdd"
@@ -102,13 +112,23 @@ function logout() {
         </button>
       </div>
 
+      <input
+        v-model="search"
+        type="search"
+        placeholder="Search entries…"
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500"
+      />
+
       <div v-if="vaultStore.entries.length === 0" class="text-center text-gray-400 py-16">
         Vault is empty. Add your first entry.
+      </div>
+      <div v-else-if="filteredEntries.length === 0" class="text-center text-gray-400 py-16">
+        No entries match "{{ search }}".
       </div>
 
       <ul class="space-y-3">
         <li
-          v-for="entry in vaultStore.entries"
+          v-for="entry in filteredEntries"
           :key="entry.id"
           class="bg-white rounded-xl shadow-sm p-4 flex justify-between items-center"
         >
