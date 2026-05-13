@@ -77,6 +77,15 @@ function logout() {
   authStore.logout();
   router.push("/");
 }
+
+// Auto-lock after 15 min inactivity — wipes encryptionKey from memory
+const { secondsLeft } = useSessionTimeout(logout, 15 * 60 * 1000);
+const timeoutWarning = computed(() => secondsLeft.value <= 60);
+function formatCountdown(s: number) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+}
 </script>
 
 <template>
@@ -88,6 +97,14 @@ function logout() {
         <button @click="logout" class="text-sm underline hover:no-underline">Lock vault</button>
       </div>
     </header>
+
+    <!-- Inactivity warning banner -->
+    <div
+      v-if="timeoutWarning"
+      class="bg-amber-100 border-b border-amber-300 text-amber-900 text-sm text-center py-2 px-4"
+    >
+      Vault locks in <strong>{{ formatCountdown(secondsLeft) }}</strong> due to inactivity.
+    </div>
 
     <main class="max-w-2xl mx-auto px-4 py-8">
       <div class="flex justify-between items-center mb-6">
