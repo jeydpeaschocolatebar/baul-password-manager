@@ -5,6 +5,8 @@ const authStore = useAuthStore();
 const vaultStore = useVaultStore();
 const router = useRouter();
 
+const CATEGORIES = ["general", "work", "personal", "finance", "social", "other"];
+
 // Redirect if not logged in
 onMounted(async () => {
   if (!authStore.isLoggedIn) {
@@ -14,16 +16,24 @@ onMounted(async () => {
   await vaultStore.fetchEntries();
 });
 
+// Category filter
+const activeCategory = ref<string | null>(null);
+const filteredEntries = computed(() =>
+  activeCategory.value
+    ? vaultStore.entries.filter((e) => e.category === activeCategory.value)
+    : vaultStore.entries
+);
+
 // Add / edit modal state
 const showModal = ref(false);
 const editing = ref<VaultEntryDecrypted | null>(null);
-const form = reactive({ name: "", username: "", password: "", url: "", notes: "" });
+const form = reactive({ name: "", category: "general", username: "", password: "", url: "", notes: "" });
 const showPassword = ref(false);
 const saving = ref(false);
 
 function openAdd() {
   editing.value = null;
-  Object.assign(form, { name: "", username: "", password: "", url: "", notes: "" });
+  Object.assign(form, { name: "", category: "general", username: "", password: "", url: "", notes: "" });
   showModal.value = true;
 }
 
@@ -32,6 +42,7 @@ async function openEdit(entry: (typeof vaultStore.entries)[number]) {
   editing.value = decrypted;
   Object.assign(form, {
     name: decrypted.name,
+    category: decrypted.category,
     username: decrypted.username,
     password: decrypted.password,
     url: decrypted.url,
@@ -45,9 +56,9 @@ async function save() {
   try {
     const payload = { username: form.username, password: form.password, url: form.url, notes: form.notes };
     if (editing.value) {
-      await vaultStore.updateEntry(editing.value.id, form.name, payload);
+      await vaultStore.updateEntry(editing.value.id, form.name, form.category, payload);
     } else {
-      await vaultStore.addEntry(form.name, payload);
+      await vaultStore.addEntry(form.name, form.category, payload);
     }
     showModal.value = false;
   } finally {
@@ -77,6 +88,15 @@ function logout() {
   authStore.logout();
   router.push("/");
 }
+
+const categoryColors: Record<string, string> = {
+  general: "bg-gray-100 text-gray-600",
+  work: "bg-blue-100 text-blue-700",
+  personal: "bg-purple-100 text-purple-700",
+  finance: "bg-green-100 text-green-700",
+  social: "bg-pink-100 text-pink-700",
+  other: "bg-orange-100 text-orange-700",
+};
 </script>
 
 <template>
@@ -90,9 +110,9 @@ function logout() {
     </header>
 
     <main class="max-w-2xl mx-auto px-4 py-8">
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex justify-between items-center mb-4">
         <h2 class="text-xl font-semibold text-amber-900">
-          {{ vaultStore.entries.length }} entries
+          {{ filteredEntries.length }} / {{ vaultStore.entries.length }} entries
         </h2>
         <button
           @click="openAdd"
@@ -102,18 +122,44 @@ function logout() {
         </button>
       </div>
 
+      <!-- Category filter pills -->
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button
+          @click="activeCategory = null"
+          :class="['text-xs px-3 py-1 rounded-full border transition', activeCategory === null ? 'bg-amber-800 text-white border-amber-800' : 'border-gray-300 text-gray-600 hover:border-amber-600']"
+        >
+          All
+        </button>
+        <button
+          v-for="cat in CATEGORIES"
+          :key="cat"
+          @click="activeCategory = activeCategory === cat ? null : cat"
+          :class="['text-xs px-3 py-1 rounded-full border transition capitalize', activeCategory === cat ? 'bg-amber-800 text-white border-amber-800' : 'border-gray-300 text-gray-600 hover:border-amber-600']"
+        >
+          {{ cat }}
+        </button>
+      </div>
+
       <div v-if="vaultStore.entries.length === 0" class="text-center text-gray-400 py-16">
         Vault is empty. Add your first entry.
+      </div>
+      <div v-else-if="filteredEntries.length === 0" class="text-center text-gray-400 py-16">
+        No entries in "{{ activeCategory }}" category.
       </div>
 
       <ul class="space-y-3">
         <li
-          v-for="entry in vaultStore.entries"
+          v-for="entry in filteredEntries"
           :key="entry.id"
           class="bg-white rounded-xl shadow-sm p-4 flex justify-between items-center"
         >
           <div>
-            <p class="font-medium text-gray-800">{{ entry.name }}</p>
+            <div class="flex items-center gap-2 mb-1">
+              <p class="font-medium text-gray-800">{{ entry.name }}</p>
+              <span :class="['text-xs px-2 py-0.5 rounded-full capitalize', categoryColors[entry.category] ?? categoryColors.other]">
+                {{ entry.category }}
+              </span>
+            </div>
             <p class="text-xs text-gray-400">Updated {{ new Date(entry.updatedAt).toLocaleDateString() }}</p>
           </div>
           <div class="flex gap-2">
@@ -148,6 +194,9 @@ function logout() {
         </h3>
         <form @submit.prevent="save" class="flex flex-col gap-3">
           <input v-model="form.name" placeholder="Name (e.g. GitHub)" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <select v-model="form.category" class="border border-gray-300 rounded-lg px-3 py-2 text-sm capitalize">
+            <option v-for="cat in CATEGORIES" :key="cat" :value="cat" class="capitalize">{{ cat }}</option>
+          </select>
           <input v-model="form.username" placeholder="Username / email" class="border border-gray-300 rounded-lg px-3 py-2 text-sm" />
           <div class="relative">
             <input

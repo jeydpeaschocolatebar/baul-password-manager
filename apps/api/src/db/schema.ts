@@ -15,8 +15,9 @@ export const vaultEntries = sqliteTable("vault_entries", {
   userId: text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  // Plaintext label — only field not encrypted for UX
+  // Plaintext fields — metadata, not secrets
   name: text("name").notNull(),
+  category: text("category").default("general").notNull(),
   // AES-256-GCM ciphertext (base64) of JSON: { username, password, url, notes }
   encryptedData: text("encrypted_data").notNull(),
   // base64 IV — unique per entry, required for decryption

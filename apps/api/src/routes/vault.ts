@@ -22,16 +22,17 @@ export async function vaultRoutes(app: FastifyInstance) {
   });
 
   app.post<{
-    Body: { name: string; encryptedData: string; iv: string };
+    Body: { name: string; category?: string; encryptedData: string; iv: string };
   }>("/vault", async (req, reply) => {
     const userId = (req.user as { sub: string }).sub;
-    const { name, encryptedData, iv } = req.body;
+    const { name, category = "general", encryptedData, iv } = req.body;
 
     const now = new Date();
     const entry = {
       id: crypto.randomUUID(),
       userId,
       name,
+      category,
       encryptedData,
       iv,
       createdAt: now,
@@ -44,7 +45,7 @@ export async function vaultRoutes(app: FastifyInstance) {
 
   app.put<{
     Params: { id: string };
-    Body: { name?: string; encryptedData?: string; iv?: string };
+    Body: { name?: string; category?: string; encryptedData?: string; iv?: string };
   }>("/vault/:id", async (req, reply) => {
     const userId = (req.user as { sub: string }).sub;
     const { id } = req.params;

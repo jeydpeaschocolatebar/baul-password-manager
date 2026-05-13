@@ -1,0 +1,1 @@
+ALTER TABLE `vault_entries` ADD `category` text DEFAULT 'general' NOT NULL;

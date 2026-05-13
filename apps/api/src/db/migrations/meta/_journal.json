@@ -8,6 +8,13 @@
       "when": 1778577950801,
       "tag": "0000_modern_maverick",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1778669092169,
+      "tag": "0001_milky_luminals",
+      "breakpoints": true
     }
   ]
 }

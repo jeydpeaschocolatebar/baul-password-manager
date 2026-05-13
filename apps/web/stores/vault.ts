@@ -4,6 +4,7 @@ import { encrypt, decrypt, toBase64, fromBase64 } from "@baul/crypto";
 export interface VaultEntry {
   id: string;
   name: string;
+  category: string;
   encryptedData: string;
   iv: string;
   createdAt: string;
@@ -13,6 +14,7 @@ export interface VaultEntry {
 export interface VaultEntryDecrypted {
   id: string;
   name: string;
+  category: string;
   username: string;
   password: string;
   url: string;
@@ -51,17 +53,19 @@ export const useVaultStore = defineStore("vault", () => {
       fromBase64(entry.iv)
     );
     const data = JSON.parse(plaintext);
-    return { id: entry.id, name: entry.name, ...data };
+    return { id: entry.id, name: entry.name, category: entry.category, ...data };
   }
 
   async function addEntry(
     name: string,
+    category: string,
     payload: { username: string; password: string; url: string; notes: string }
   ) {
     if (!encryptionKey.value) throw new Error("Not logged in");
     const { ciphertext, iv } = await encrypt(encryptionKey.value, JSON.stringify(payload));
     const body = {
       name,
+      category,
       encryptedData: toBase64(ciphertext),
       iv: toBase64(iv),
     };
@@ -78,6 +82,7 @@ export const useVaultStore = defineStore("vault", () => {
   async function updateEntry(
     id: string,
     name: string,
+    category: string,
     payload: { username: string; password: string; url: string; notes: string }
   ) {
     if (!encryptionKey.value) throw new Error("Not logged in");
@@ -86,7 +91,7 @@ export const useVaultStore = defineStore("vault", () => {
       baseURL: config.public.apiBase,
       method: "PUT",
       headers: { Authorization: `Bearer ${authStore.token}` },
-      body: { name, encryptedData: toBase64(ciphertext), iv: toBase64(iv) },
+      body: { name, category, encryptedData: toBase64(ciphertext), iv: toBase64(iv) },
     });
     await fetchEntries();
   }
